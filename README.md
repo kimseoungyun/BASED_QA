@@ -7,7 +7,7 @@
 
 Supervised Fine-Tuning(SFT) → Reward Model(RM) → PPO → LoRA Merge의  
 표준 RLHF 파이프라인을 구현하고,  
-실험적으로 **freeze vs fine-tuning 전략의 차이**를 비교합니다.
+공개 학습 스크립트는 **한국어 LLaMA 기반 LoRA 학습**을 사용합니다.
 
 ---
 ## 🚀 Project Context
@@ -70,40 +70,23 @@ Supervised Fine-Tuning(SFT) → Reward Model(RM) → PPO → LoRA Merge의
 
 ## 3. 시스템 구조 및 폴더 구성 (Project Structure)
 
-RLHF-RAG-BASED-QA/<br>
-├── SFT.py        # Supervised Fine-Tuning<br>
-├── RM.py         # Reward Model 학습<br>
-├── PPO.py        # PPO 기반 RLHF 학습<br>
-├── MERGE.py      # LoRA 병합 및 최종 모델 저장<br>
-└── README.md<br>
+| 단계 | 코드 | 역할 |
+| --- | --- | --- |
+| 1 | [SFT](train_code/SFT.py) | 지도 미세조정 |
+| 2 | [RM](train_code/RM.py) | 보상 모델 학습 |
+| 3 | [PPO](train_code/PPO.py) | 보상 기반 정책 최적화 |
+| 4 | [MERGE](train_code/MERGE.py) | 어댑터 병합 |
+| 검색 | [인덱스 준비](RAG/RAG_setup.ipynb) · [검색 테스트](RAG/RAG_test.ipynb) | 문서 검색 실험 |
+| 데모 | [Streamlit](ETC/STREAMLIT.py) | 사용자 인터페이스 |
 
----
+## 4. 공개 코드의 학습 범위
 
-## 4. Fine-Tuning 전략 비교 (핵심 실험 포인트)
-
-### 🔹 기존 실험 (Baseline)
-- 모든 pretrained 모델 가중치 **freeze**
-- 학습 대상: **MLP / LoRA 헤드만 학습**
-- 장점: 빠른 학습, 안정성
-- 한계: 도메인 적응력 제한
-
-### 🔹 Fine-Tuning 실험 (본 프로젝트 핵심)
-- **상위 2개 Transformer 레이어 학습 허용**
-- 고수준 의미 표현(semantic representation) 미세 조정
-- 기대 효과:
-  - 도메인 적응력 향상
-  - QA 응답 품질 개선
-  - 인간 선호 반영 강화
-
-> 📌 본 README의 실험 설명은  
-> **“상위 레이어 파인튜닝을 허용한 RLHF 실험”을 기준으로 작성되었습니다.**
-
----
+SFT와 RM 스크립트는 `q_proj`, `v_proj`에 LoRA를 적용합니다. 두 스크립트의 기본 학습 설정은 각각 1에폭입니다. 저장된 스크립트에는 상위 2개 Transformer 레이어만 별도로 학습하는 설정이 없어 이 비교는 후속 실험으로 구분합니다.
 
 ## 5. 모델 및 학습 설정 (Model Configuration)
 
 ### 5.1 Base Model
-- **Base LLM**: `meta-llama/Llama-3.2-1B`
+- **Base LLM**: `beomi/llama-2-ko-7b`
 - **Tokenizer**: HuggingFace Transformers
 
 ### 5.2 Optimization
@@ -116,7 +99,7 @@ RLHF-RAG-BASED-QA/<br>
 ## 6. 실험 의의 및 기대 효과
 
 - RAG 환경에서 **RLHF 적용 가능성 검증**
-- Freeze vs Partial Fine-Tuning 전략 비교
+- 후속 비교 후보로 LoRA와 부분 미세조정 검토
 - 실제 서비스에 적용 가능한 **경량 RLHF 파이프라인 제시**
 
 ---
@@ -133,6 +116,6 @@ RLHF-RAG-BASED-QA/<br>
 주제 선정부터 최종 모델 병합(Merge)까지 **단 1주일** 동안 진행된 프로젝트입니다. 짧은 기간 내에 전체 파이프라인을 완성하기 위해, 복잡한 모델 아키텍처 변경보다는 **안정적인 베이스라인 구축과 실험 파이프라인 자동화**에 주력했습니다.
 
 ### 💡 Tech Stack Expansion (First Step into RLHF & LLM)
-기존의 정형 데이터 분석을 넘어, **Open Source LLM(Llama-3.2)**을 직접 핸들링하고 **RLHF(PPO)**와 **RAG**를 결합하는 시도를 **처음으로 수행**했습니다.
+기존의 정형 데이터 분석을 넘어, **한국어 LLaMA 2 모델**을 직접 핸들링하고 **RLHF(PPO)**와 **RAG**를 결합하는 시도를 **처음으로 수행**했습니다.
 * **Challenge:** 강화학습(PPO)의 불안정한 학습 과정과 GPU 메모리 이슈.
 * **Overcome:** `bitsandbytes` 양자화(Quantization)와 `LoRA`를 적극 활용하여 경량화된 학습 환경을 구축함으로써 하드웨어 제약을 극복했습니다.
